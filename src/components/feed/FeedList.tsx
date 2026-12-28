@@ -11,9 +11,10 @@ type Props = {
   category?: string;
   excludePinned: boolean;
   scope?: string;
+  dept?: number;
 };
 
-export default function FeedList({ initialPosts, initialCursor, type, category, excludePinned, scope }: Props) {
+export default function FeedList({ initialPosts, initialCursor, type, category, excludePinned, scope, dept }: Props) {
   const [posts, setPosts] = useState(initialPosts);
   const [cursor, setCursor] = useState(initialCursor);
   const [loading, setLoading] = useState(false);
@@ -28,6 +29,7 @@ export default function FeedList({ initialPosts, initialCursor, type, category, 
       if (type) q.set("type", type);
       if (category) q.set("category", category);
       if (scope) q.set("scope", scope);
+      if (dept) q.set("dept", String(dept));
       if (excludePinned) q.set("excludePinned", "1");
       const res = await fetch(`/api/posts?${q}`);
       const data = await res.json();

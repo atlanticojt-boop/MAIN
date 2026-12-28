@@ -1,37 +1,52 @@
+import DepartmentFilter from "@/components/feed/DepartmentFilter";
 import Composer from "@/components/feed/Composer";
 import FeedList from "@/components/feed/FeedList";
+import NewPosts from "@/components/feed/NewPosts";
 import PostCard from "@/components/feed/PostCard";
 import RightColumn from "@/components/feed/RightColumn";
 import WelcomeBanner from "@/components/feed/WelcomeBanner";
 import { requirePageUser } from "@/lib/guards";
 import { can } from "@/lib/permissions";
 import { PICKABLE_CATEGORIES, CATEGORY_LABEL, feedHref, TYPE_LABEL } from "@/lib/post-meta";
-import { listPosts, parseCategory, parseType } from "@/lib/posts";
+import { listPosts, parseCategory, parseDepartment, parseType } from "@/lib/posts";
 import Link from "next/link";
 import { db } from "@/lib/db";
 
 export default async function FeedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; category?: string; scope?: string }>;
+  searchParams: Promise<{ type?: string; category?: string; scope?: string; dept?: string }>;
 }) {
   const user = await requirePageUser();
   const sp = await searchParams;
   const type = parseType(sp.type);
   const category = parseCategory(sp.category);
   const departmentOnly = sp.scope === "department";
-  const filtered = !!(type || category || departmentOnly);
+  const canMonitor = user.role === "DEVELOPER" || user.role === "ADMIN";
+  const dept = canMonitor ? parseDepartment(sp.dept) : undefined;
+  const filtered = !!(type || category || departmentOnly || dept);
 
   // Pinned posts get their own section on the unfiltered feed and are left out of the main list there.
   const pinnedResult = filtered ? null : await listPosts({ user, pinned: "only", take: 20 });
-  const feed = await listPosts({ user, type, category, departmentOnly, pinned: filtered ? "any" : "exclude" });
+  const feed = await listPosts({ user, type, category, departmentOnly, departmentId: dept, pinned: filtered ? "any" : "exclude" });
+
+  // Filters for the "new posts" check, matching the list below.
+  const newQuery = new URLSearchParams({
+    ...(type ? { type } : {}),
+    ...(category ? { category } : {}),
+    ...(departmentOnly ? { scope: "department" } : {}),
+    ...(dept ? { dept: String(dept) } : {}),
+    ...(filtered ? {} : { excludePinned: "1" }),
+  }).toString();
 
   const departments = await db.department.findMany({
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
   const canCompose = can({ id: user.id, role: user.role }, "post:create");
-  const heading = filtered
+  const heading = dept
+    ? `${departments.find((d) => d.id === dept)?.name ?? "Department"} posts`
+    : filtered
     ? [type ? TYPE_LABEL[type] + "s" : null, category ? CATEGORY_LABEL[category] : null].filter(Boolean).join(" · ")
     : "News Feed";
 
@@ -46,6 +61,12 @@ export default async function FeedPage({
         ))}
       </div>
 
+      <NewPosts
+        knownIds={[...(pinnedResult?.posts ?? []), ...feed.posts].map((p) => p.id)}
+        since={feed.nextCursor ? (feed.posts[feed.posts.length - 1]?.publishedAt ?? null) : null}
+        query={newQuery}
+      />
+
       <section className="min-w-0 space-y-4">
         {!filtered && <WelcomeBanner fullName={user.fullName} departmentId={user.departmentId} />}
         <h1 className="text-xl font-semibold text-emerald-950">{heading}</h1>
@@ -56,6 +77,7 @@ export default async function FeedPage({
             </Link>
           ))}
         </nav>
+        {canMonitor && <DepartmentFilter departments={departments} selected={dept} />}
         {canCompose && <Composer departmentTab={departmentOnly} authorId={user.id} ownDepartmentId={user.departmentId} departments={departments} authorName={user.fullName} needsApproval={!can({ id: user.id, role: user.role }, "post:approve")} />}
 
         {pinnedResult && pinnedResult.posts.length > 0 && (
@@ -74,6 +96,7 @@ export default async function FeedPage({
           scope={departmentOnly ? "department" : undefined}
           type={type}
           category={category}
+          dept={dept}
           excludePinned={!filtered}
         />
       </section>

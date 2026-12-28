@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const ITEMS = [
   { name: "Announcements", text: "Important news from the company, in one place." },
@@ -11,9 +11,18 @@ const ITEMS = [
 
 export default function LoginShowcase() {
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  // Moves to the next item every 3.5 seconds; stops while hovered or focused.
+  useEffect(() => {
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => setActive((i) => (i + 1) % ITEMS.length), 3500);
+    return () => clearInterval(timer);
+  }, [paused]);
+
   return (
-    <div className="mt-5">
-      <div className="flex flex-wrap gap-2">
+    <div className="mt-5" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <div className="flex flex-wrap justify-center gap-2">
         {ITEMS.map((item, i) => (
           <button
             key={item.name}

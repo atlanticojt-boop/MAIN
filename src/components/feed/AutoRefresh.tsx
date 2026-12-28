@@ -2,11 +2,14 @@
 
 // Re-reads the page from the server every 30 seconds, so other people's new posts show up by themselves.
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 export default function AutoRefresh() {
   const router = useRouter();
+  const path = usePathname();
   useEffect(() => {
+    // The feed has its own "new posts" button, so it does not change while someone is reading.
+    if (path === "/home") return;
     const id = setInterval(() => {
       // Don't disturb someone who is typing, has unsent text, or is looking at a photo.
       const fields = Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input[type=text], input:not([type])"));
@@ -14,6 +17,6 @@ export default function AutoRefresh() {
       if (!document.hidden && !typing && !document.querySelector("dialog[open]")) router.refresh();
     }, 30_000);
     return () => clearInterval(id);
-  }, [router]);
+  }, [router, path]);
   return null;
 }

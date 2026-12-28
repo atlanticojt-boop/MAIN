@@ -6,7 +6,7 @@ import { removeUploads, saveUploads } from "@/lib/media";
 import { notifyAll } from "@/lib/notifications";
 import { can } from "@/lib/permissions";
 import { notifyApprovers, onlyOwnDepartment } from "@/lib/post-access";
-import { createPostSchema, listPosts, parseCategory, parseType, postInclude, toDTO } from "@/lib/posts";
+import { createPostSchema, listPosts, parseCategory, parseDepartment, parseType, postInclude, toDTO } from "@/lib/posts";
 import { db } from "@/lib/db";
 import { assertSameOrigin, clientIp } from "@/lib/security";
 
@@ -21,6 +21,7 @@ export const GET = withApi(async (req) => {
     category: parseCategory(url.searchParams.get("category")),
     type: parseType(url.searchParams.get("type")),
     departmentOnly: url.searchParams.get("scope") === "department",
+    departmentId: parseDepartment(url.searchParams.get("dept")),
     cursor: url.searchParams.get("cursor") ?? undefined,
     pinned: url.searchParams.get("excludePinned") === "1" ? "exclude" : "any",
   });

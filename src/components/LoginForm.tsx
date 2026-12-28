@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const inputCls =
@@ -14,12 +14,24 @@ export default function LoginForm() {
   const [capsLock, setCapsLock] = useState(false);
   const [success, setSuccess] = useState(false);
 
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Shows the message and shakes the whole card.
+  function fail(message: string) {
+    setError(message);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    formRef.current?.closest("section")?.animate(
+      [0, -10, 10, -8, 8, -4, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+      { duration: 450 },
+    );
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     const form = new FormData(e.currentTarget);
     if (!String(form.get("email")).includes("@") || !form.get("password")) {
-      setError("Enter your company email and password.");
+      fail("Enter your company email and password.");
       return;
     }
     setLoading(true);
@@ -31,7 +43,7 @@ export default function LoginForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Unable to sign in.");
+        fail(data.error ?? "Unable to sign in.");
         setLoading(false);
         return;
       }
@@ -41,7 +53,7 @@ export default function LoginForm() {
       router.replace(data.mustChangePassword ? "/change-password" : "/home");
       router.refresh();
     } catch {
-      setError("Network error. Please try again.");
+      fail("Network error. Please try again.");
       setLoading(false);
     }
   }
@@ -61,7 +73,7 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-5" noValidate>
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -76,7 +88,7 @@ export default function LoginForm() {
         <div className="relative">
           <input id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required className={inputCls + " pr-16"}
             onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))} onBlur={() => setCapsLock(false)} />
-          <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 right-3 text-xs font-medium text-emerald-700 hover:text-emerald-700">
+          <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 right-3 text-xs font-medium text-emerald-700 hover:text-emerald-950">
             {show ? "Hide" : "Show"}
           </button>
         </div>

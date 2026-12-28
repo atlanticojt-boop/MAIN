@@ -52,6 +52,10 @@ export function toDTO(row: PostRow, user: SessionUser): PostDTO {
   };
 }
 
+export function parseDepartment(v: string | null | undefined): number | undefined {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : undefined;
+}
 export function parseType(v: string | null | undefined): PostTypeName | undefined {
   return (POST_TYPES as readonly string[]).includes(v ?? "") ? (v as PostTypeName) : undefined;
 }
@@ -70,11 +74,16 @@ export async function listPosts(opts: {
   pinned?: "only" | "exclude" | "any";
   take?: number;
   departmentOnly?: boolean;
+  departmentId?: number;
 }) {
   const { user, category, type, authorId, cursor, pinned = "any", take = PAGE_SIZE } = opts;
   const where: Prisma.PostWhereInput = {
     deletedAt: null,
-    AND: [audience(user)],
+    AND: [
+      audience(user),
+      // Monitoring filter: posts sent to the department, or written by its members.
+      ...(opts.departmentId ? [{ OR: [{ departments: { some: { departmentId: opts.departmentId } } }, { author: { departmentId: opts.departmentId } }] }] : []),
+    ],
     ...(opts.departmentOnly ? { departments: { some: { departmentId: user.departmentId ?? -1 } } } : {}),
     // Feeds show approved posts, plus your own that are still waiting or were rejected.
     OR: [{ status: "APPROVED" }, { authorId: user.id }],

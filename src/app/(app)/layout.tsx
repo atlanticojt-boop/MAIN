@@ -2,6 +2,7 @@ import Avatar from "@/components/Avatar";
 import Link from "next/link";
 import { Suspense } from "react";
 import Brand from "@/components/Brand";
+import SearchBar from "@/components/SearchBar";
 import LogoutButton from "@/components/LogoutButton";
 import PageMotion from "@/components/PageMotion";
 import MobileMenu from "@/components/MobileMenu";
@@ -25,6 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="sticky top-0 z-20 border-b-2 border-lime-400 bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-800 text-white shadow-lg shadow-emerald-950/20">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
           <Link href="/home" aria-label="Atlantic Connect home"><Brand compact /></Link>
+          <SearchBar />
           <div className="flex items-center gap-3">
             <Link href={`/people/${user.id}`} className="hidden items-center gap-2.5 text-right hover:opacity-90 lg:flex">
               <div>

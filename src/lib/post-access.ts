@@ -3,10 +3,10 @@ import { db } from "./db";
 import { can } from "./permissions";
 import type { SessionUser } from "./session";
 
-// Developers see every department. Others see posts for everyone, their own department, and their own posts.
+// Developers and Admins see every department. Others see posts for everyone, their own department, and their own posts.
 // Approvers can also open pending posts from any department so they can review them.
 export function audience(user: SessionUser): Prisma.PostWhereInput {
-  if (user.role === "DEVELOPER") return {};
+  if (user.role === "DEVELOPER" || user.role === "ADMIN") return {};
   const or: Prisma.PostWhereInput[] = [{ departments: { none: {} } }, { authorId: user.id }];
   if (user.departmentId) or.push({ departments: { some: { departmentId: user.departmentId } } });
   if (can({ id: user.id, role: user.role }, "post:approve")) or.push({ status: "PENDING" });

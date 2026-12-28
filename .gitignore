@@ -5,3 +5,6 @@ storage/
 
 *.sql
 tsconfig.tsbuildinfo
+
+*.sql
+tsconfig.tsbuildinfo
